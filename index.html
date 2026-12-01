@@ -643,6 +643,9 @@ async function submitAuth() {
     <div class="card">
       <div class="card-title">The MLC Bulk Registration Export</div>
       <p style="font-size:13px;color:var(--ink-light);line-height:1.6;margin-bottom:1rem;">Exports a .xlsx file pre-formatted to match The MLC's official bulk upload template (MLCBulkWork_V1_2).</p>
+      <ul style="font-size:13px;color:var(--ink-light);line-height:1.6;margin:-6px 0 1rem 18px;">
+        <li><b>Caution:</b> MLC does not accept a filename with spaces or parentheses, so rename your file accordingly with underscores and no spaces.</li>
+      </ul>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button class="btn gold" onclick="exportMLC('unsubmitted')">&#8681; Export unsubmitted songs (MLC)</button>
         <button class="btn" onclick="exportMLC()">&#8681; Export all songs (MLC)</button>
