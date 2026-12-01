@@ -637,7 +637,7 @@ async function submitAuth() {
     <div class="page-header"><div><div class="page-title">Export &amp; Submit</div><div class="page-sub">Formatted for each organization</div></div></div>
     <div class="card" id="exportPubCard" style="display:none;">
       <div class="card-title">Which publisher?</div>
-      <p style="font-size:13px;color:var(--ink-light);line-height:1.6;margin-bottom:10px;">Pick one of your publishers to export only its songs. The file name will include the publisher.</p>
+      <p style="font-size:13px;color:var(--ink-light);line-height:1.6;margin-bottom:10px;">Pick one of your publishers to export only its songs. Only publishers set to your writer name (or saved in Settings) are listed. The file name will include the publisher.</p>
       <select id="exportPubFilter" aria-label="Export only songs from this publisher" style="padding:10px 12px;border:2px solid var(--ink);border-radius:0;background:var(--warm-white);color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;min-width:260px;"><option value="">All publishers</option></select>
     </div>
     <div class="card">
@@ -1009,7 +1009,8 @@ function largestRemainder(writers, pubRows, target=50.00, decimals=2) { const fa
 function formatDateMMDDYYYY(dateStr) { if(!dateStr) return ''; const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[2]}/${m[3]}/${m[1]}`; return dateStr; }
 function normPub(n){ return (n||'').trim().toLowerCase(); }
 function songPubNames(s){ const seen=new Set(), out=[]; ((s&&s.publishers)||[]).forEach(p=>{ const n=((p&&p.name)||'').trim(); if(n && !seen.has(normPub(n))){ seen.add(normPub(n)); out.push(n); } }); return out; }
-function allPubNames(){ const m=new Map(); songs.forEach(s=>songPubNames(s).forEach(n=>{ if(!m.has(normPub(n))) m.set(normPub(n),n); })); return [...m.values()].sort((a,b)=>a.localeCompare(b)); }
+function myPubNames(s){ const me=getMyInfo(); const mine=normPub(me.name), mypub=normPub(me.pub_name); const seen=new Set(), out=[]; ((s&&s.publishers)||[]).forEach(p=>{ const n=((p&&p.name)||'').trim(); if(!n||seen.has(normPub(n))) return; if((mine && normPub(p.writer)===mine) || (mypub && normPub(n)===mypub)){ seen.add(normPub(n)); out.push(n); } }); return out; }
+function allPubNames(){ const m=new Map(); songs.forEach(s=>myPubNames(s).forEach(n=>{ if(!m.has(normPub(n))) m.set(normPub(n),n); })); return [...m.values()].sort((a,b)=>a.localeCompare(b)); }
 function songHasPub(s,name){ const k=normPub(name); return songPubNames(s).some(n=>normPub(n)===k); }
 function fillPubSelect(id,allLabel){ const el=document.getElementById(id); if(!el) return 0; const cur=el.value; const names=allPubNames(); el.innerHTML='<option value="">'+allLabel+'</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''); if(names.indexOf(cur)>=0) el.value=cur; return names.length; }
 function exportPubName(){ return document.getElementById('exportPubFilter')?.value||''; }
@@ -1069,7 +1070,7 @@ function renderVault() {
     else { nextText=adminSubmitted?'All filed (sent to admin)':'All filed'; nextCls='next-done'; }
     const row=document.createElement('div'); row.className='song-row';
     const leftDiv=document.createElement('div'); leftDiv.style.flex='1'; leftDiv.style.cursor='pointer'; leftDiv.onclick=()=>loadSong(i);
-    leftDiv.innerHTML=`<div class="song-title-text">${esc(s.title)}</div><div class="song-meta">${esc(s.artist||'No artist')}${s.genre?' · '+esc(s.genre):''}${(pubCount>1&&songPubNames(s).length)?' · '+esc(songPubNames(s).join(', ')):''}</div><div class="next-step ${nextCls}">${nextText}</div>`;
+    leftDiv.innerHTML=`<div class="song-title-text">${esc(s.title)}</div><div class="song-meta">${esc(s.artist||'No artist')}${s.genre?' · '+esc(s.genre):''}${(pubCount>1&&myPubNames(s).length)?' · '+esc(myPubNames(s).join(', ')):''}</div><div class="next-step ${nextCls}">${nextText}</div>`;
     const rightDiv=document.createElement('div'); rightDiv.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
     rightDiv.innerHTML=`<div class="badges">${totalCo>0?`<span class="badge ${responded===totalCo?'responded':responded>0?'invited':'pending'}">${responded}/${totalCo} co-writers</span>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button class="btn${adminSubmitted?' success':''}" style="font-size:11px;padding:5px 10px;flex-shrink:0;width:88px;text-align:center;" onclick="event.stopPropagation();toggleAdminSubmitted(${i})">${adminSubmitted?'Admin ✓':'Mark Admin'}</button><button class="btn${sesacSubmitted?' success':''}" style="font-size:11px;padding:5px 10px;flex-shrink:0;width:88px;text-align:center;" onclick="event.stopPropagation();toggleSesacSubmitted(${i})">${sesacSubmitted?proLbl+' ✓':'Mark '+proLbl}</button><button class="btn${mlcSubmitted?' success':''}" style="font-size:11px;padding:5px 10px;flex-shrink:0;width:88px;text-align:center;" onclick="event.stopPropagation();toggleMlcSubmitted(${i})">${mlcSubmitted?'MLC ✓':'Mark MLC'}</button><button class="btn" style="font-size:11px;padding:5px 10px;flex-shrink:0;width:88px;text-align:center;" onclick="event.stopPropagation();duplicateSong(${i})">⧉ Duplicate</button></div>`;
     const bodyDiv=document.createElement('div'); bodyDiv.className='song-body';
