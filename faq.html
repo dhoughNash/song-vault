@@ -50,6 +50,13 @@ b{font-weight:700}
 .help a{color:var(--blue);text-decoration:underline}
 @media (max-width:560px){h1{font-size:32px}h2{font-size:22px}}
 
+.faqlist{display:grid;gap:10px}
+.faq{background:var(--paper);border:2px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 26px/1 var(--f-display);flex:none}
+.faq[open] summary::after{content:"\2212"}
+.faq p{padding:0 16px 14px;max-width:62ch}
 </style>
 </head>
 <body>
@@ -59,18 +66,28 @@ b{font-weight:700}
 <p class="lede">Quick answers to common questions.</p>
 </header>
 <main>
-<article class="step" style="margin-top:0;">
-    <p><b>What is Song Vault?</b></p>
+<div class="faqlist" style="margin-top:0;">
+  <details class="faq">
+    <summary>What is Song Vault?</summary>
     <p>Song Vault is essentially a quick and easy way to gather your co-writers' information via text or email, to store it all in one place so that you don't have to keep asking them or going to your email to search when you write a new song, and to help streamline your PRO submissions. SESAC writers have a special advantage right now because they can do bulk uploading (as well as the MLC), which Song Vault supports.</p>
-    <p><b>How does this work?</b></p>
+  </details>
+  <details class="faq">
+    <summary>How does this work?</summary>
     <p>Ideally, during your co-writing session, you just get your co-writer's phone number or email and send them a link. They input their own IPI information and publishing information, so you don't have to deal with any of that. They put their info in, it automatically goes into your account with that song, and you can then submit to your PRO. You never have to touch, copy-paste, type in their IPI information at all. Song Vault also keeps track of which songs you've submitted, which ones need submitting, as well as which PRO, if you've submitted to your admin company, and other details. Makes registering songs a snap!</p>
-    <p><b>Will it submit without my approval?</b></p>
+  </details>
+  <details class="faq">
+    <summary>Will it submit without my approval?</summary>
     <p>No, each submission will be manually done by clicking a button or two, but it will never automatically just do it for you. You have to approve and command.</p>
-    <p><b>What if there's a mistake upon submission?</b></p>
+  </details>
+  <details class="faq">
+    <summary>What if there's a mistake upon submission?</summary>
     <p>Then you didn't verify! Song Vault only submits the numbers that have been entered by you and your co-writers, so there is still room for human error. You'll have to double-check. If an error is made, then you simply have to go through your PRO in order to adjust the information like you usually would.</p>
-    <p><b>I've got numerous publishing companies. Will it still work?</b></p>
+  </details>
+  <details class="faq">
+    <summary>I've got numerous publishing companies. Will it still work?</summary>
     <p>Yes, there are spots where you can add more publishing companies, even different PROs, and Song Vault will allow you to deal with each one individually.</p>
-  </article>
+  </details>
+</div>
 </main>
 </div>
 </body>
