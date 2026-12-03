@@ -12,7 +12,9 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 // This Stripe account is shared across multiple apps in the suite.
 // Only Price IDs listed here belong to SongVault -- anything else is ignored.
 const PRICE_MAP = {
-  'price_1UDOORRru8MEHEIAGMTIfYg1': { tier: 'standard', usage_limit: null }
+  'price_1UihY4Rru8MEHEIAjyxevboA': { tier: 'standard', usage_limit: null }, // $3.99 monthly
+  'price_1UihY9Rru8MEHEIA63fPyAsg': { tier: 'standard', usage_limit: null }, // $39.99 yearly
+  'price_1UDOORRru8MEHEIAGMTIfYg1': { tier: 'standard', usage_limit: null }  // old $4.99 monthly
 };
 
 function verifyStripeSignature(rawBody, sigHeader, secret) {

@@ -708,8 +708,8 @@ async function submitAuth() {
       </div>
       <div class="plan-card" id="planCardPro">
         <div class="plan-name"><span>Unlimited</span><span class="plan-here" id="planHerePro" style="display:none;">YOUR PLAN</span></div>
-        <div class="plan-headline">$4.99<span style="font-size:14px;color:var(--ink-muted);"> / month</span></div>
-        <div class="plan-sub">Unlimited songs &middot; cancel anytime</div>
+        <div class="plan-headline">$3.99<span style="font-size:14px;color:var(--ink-muted);"> / month</span></div>
+        <div class="plan-sub">or $39.99 / year &middot; unlimited songs &middot; cancel anytime</div>
         <ul>
           <li>Everything in Free</li>
           <li>No cap on the number of songs in your vault</li>
@@ -739,7 +739,7 @@ async function submitAuth() {
       </div>
       <div class="btn-row" style="margin-top:0;">
         <button class="btn" onclick="showTab('plans')">View plans</button>
-        <button class="btn gold" id="subscribeBtn" onclick="openSubscribeLink()" style="display:none;">Subscribe</button>
+        <button class="btn gold" id="subscribeBtn" onclick="showTab('plans')" style="display:none;">Subscribe</button>
         <button class="btn" id="manageSubBtn" onclick="openBillingPortal()" style="display:none;">Manage / Cancel subscription</button>
         <button class="btn" onclick="refreshSubscriptionStatus(true)">&#8635; I just subscribed &mdash; check again</button>
       </div>
@@ -1164,7 +1164,10 @@ function formatExport(s){ if(!s)return'Select a song to see formatted output...'
 function refreshPreview(){ const idx=document.getElementById('exportSongPicker')?.value; if(!idx) return; document.getElementById('previewBox').textContent=formatExport(idx!==''?songs[parseInt(idx)]:null); const hasSelection = idx !== ''; const selBtn=document.getElementById('sesacSelectedBtn'); if(selBtn) selBtn.style.display=hasSelection?'inline-flex':'none'; }
 function exportSESACSelected() { const idx=document.getElementById('exportSongPicker')?.value; if(!idx || idx===''){alert('Please select a song first.');return;} exportSESAC([parseInt(idx)]); }
 function copyExport(){ copyText(document.getElementById('previewBox').textContent,event.target); }
-const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/fZucN71NufXxdox52T9R606';
+const STRIPE_PAYMENT_LINKS = {
+  monthly: 'https://buy.stripe.com/8x24gB77O5iT709and9R60c',
+  yearly: 'https://buy.stripe.com/bJeaEZ77O7r10BL0MD9R60d'
+};
 const STRIPE_PORTAL_LINK = 'https://billing.stripe.com/p/login/4gMdRbeAg8v50BL0MD9R600';
 const OWNER_EMAIL = 'masondouglasmusic@gmail.com';
 const FREE_SONG_LIMIT = 5;
@@ -1178,9 +1181,9 @@ function getSongLimit() {
   const limit = currentSubscription?.usage_limit;
   return (limit === null || limit === undefined) ? FREE_SONG_LIMIT : limit;
 }
-function openSubscribeLink() {
+function openSubscribeLink(interval) {
   if(!currentUser?.id) { showToast('Please sign in first', 'error'); return; }
-  window.open(`${STRIPE_PAYMENT_LINK}?client_reference_id=${currentUser.id}`, '_blank');
+  window.open(`${STRIPE_PAYMENT_LINKS[interval] || STRIPE_PAYMENT_LINKS.monthly}?client_reference_id=${currentUser.id}`, '_blank');
 }
 function openBillingPortal() {
   const email = currentUser?.email || '';
@@ -1203,7 +1206,7 @@ function renderPlansPage() {
   if(fa) fa.innerHTML = paid ? '' : `<div class="hint" style="margin:0;">${songs.length} of ${getSongLimit()} songs used</div>`;
   if(pa) pa.innerHTML = paid
     ? `<button class="btn" style="width:100%;" onclick="openBillingPortal()">Manage / Cancel subscription</button>`
-    : `<button class="btn gold" style="width:100%;" onclick="openSubscribeLink()">Subscribe</button><div class="hint" style="margin:8px 0 0;font-size:11px;line-height:1.5;">$4.99 per month, billed monthly. Renews automatically each month until you cancel. Cancel anytime with &ldquo;Manage / Cancel subscription&rdquo;; cancellation takes effect at the end of the billing period. See our <a href="terms.html" target="_blank" rel="noopener" style="color:var(--blue);">Terms of Service</a>.</div><button class="btn" style="width:100%;margin-top:8px;" onclick="refreshSubscriptionStatus(true)">&#8635; I just subscribed &mdash; check again</button>`;
+    : `<button class="btn gold" style="width:100%;" onclick="openSubscribeLink('monthly')">Subscribe monthly &middot; $3.99</button><button class="btn gold" style="width:100%;margin-top:8px;" onclick="openSubscribeLink('yearly')">Subscribe yearly &middot; $39.99</button><div class="hint" style="margin:8px 0 0;font-size:11px;line-height:1.5;">Monthly is $3.99 billed each month; yearly is $39.99 billed once a year. Plus any applicable tax. Renews automatically at the end of each month or year until you cancel. Cancel anytime with &ldquo;Manage / Cancel subscription&rdquo;; cancellation takes effect at the end of the billing period. See our <a href="terms.html" target="_blank" rel="noopener" style="color:var(--blue);">Terms of Service</a>.</div><button class="btn" style="width:100%;margin-top:8px;" onclick="refreshSubscriptionStatus(true)">&#8635; I just subscribed &mdash; check again</button>`;
 }
 function renderSubscriptionStatus() {
   renderPlansPage();
