@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script src="/pw-reset.js" data-app="Song Vault" data-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkeHJpeXdwa2tkcHR3Y3VxYWFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1Njc5NjYsImV4cCI6MjA5NDE0Mzk2Nn0.SYACMatBKKEZV0Wo3rJ6iPSzt0E14qXjT2DieUsG9Zk"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F2E9D8">
 <meta name="mobile-web-app-capable" content="yes">
@@ -362,8 +363,10 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
     <img src="logo.png" alt="Song Vault" width="160" height="160" style="display:block;margin:0 auto 14px;width:160px;height:160px;border-radius:50%;">
     <div id="authFormWrap">
     <div class="auth-sub" id="authSubtitle">Sign in to your vault</div>
+    <div style="font-family:'DM Sans',sans-serif;font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 12px;">Free for up to 5 songs. SESAC and The MLC bulk exports work now; MusicMark (BMI, ASCAP, SOCAN) export is coming soon. <a href="faq.html" target="_blank" rel="noopener" style="color:var(--blue);">FAQ</a></div>
     <input type="email" id="authEmail" class="auth-input" placeholder="Email" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('authPassword').focus()">
-    <input type="password" id="authPassword" class="auth-input" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()" style="margin-bottom:12px;">
+    <input type="password" id="authPassword" class="auth-input" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()" style="margin-bottom:6px;">
+    <a href="#" id="authForgot" style="display:block;text-align:right;margin-bottom:12px;font-size:13px;color:var(--blue);font-family:'DM Sans',sans-serif;" onclick="MBReset.request(document.getElementById('authEmail').value.trim());return false;">Forgot password?</a>
     <label id="authTermsWrap" style="display:none;text-align:left;font-family:'DM Sans',sans-serif;font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 12px;cursor:pointer;">
       <input type="checkbox" id="authTermsCheck" style="width:auto;margin:2px 8px 0 0;float:left;transform:scale(1.15);">
       <span style="display:block;overflow:hidden;">I have read and agree to the <a href="terms.html" target="_blank" rel="noopener" style="color:var(--blue);">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--blue);">Privacy Policy</a>.</span>
@@ -458,6 +461,7 @@ function toggleAuthMode() {
   tl.style.background = su ? 'transparent' : 'var(--red)'; tl.style.color = su ? 'var(--ink)' : '#fff';
   document.getElementById('authError').style.display = 'none';
   const tw = document.getElementById('authTermsWrap'); if(tw) tw.style.display = su ? 'block' : 'none';
+  document.getElementById('authForgot').style.display = su ? 'none' : 'block';
   const sn = document.getElementById('authSigninNote'); if(sn) sn.style.display = su ? 'none' : 'block';
 }
 const TERMS_VERSION = '2026-11-16';
@@ -552,6 +556,7 @@ async function submitAuth() {
       </div>
       <div id="pendingSubmissionsList"></div>
     </div>
+    <div id="firstRunCard" class="card" style="display:none;border-color:var(--gold);"></div>
     <div id="songsList"></div>
     <div id="emptyVault" class="empty"><div class="empty-icon">&#9834;</div>No songs yet. Add your first to get started.</div>
   </div>
@@ -832,7 +837,7 @@ async function loadSongsFromSupabase(silent=false) {
       if(!rows.length) return;
       const changed = rows.map(rowToSong); const changedIds = new Set(changed.map(c => c._id));
       songs = [...changed, ...songs.filter(x => !changedIds.has(x._id))];
-    } else { songs = rows.map(rowToSong); }
+    } else { songs = rows.map(rowToSong); songsLoadedFor = currentUser?.id || null; }
     localStorage.setItem('srh_songs', JSON.stringify(songs));
     await buildKnownCoWriters(); const vaultActive = document.getElementById('vault').classList.contains('active'); if(vaultActive || !silent) renderVault();
     const cowritersActive = document.getElementById('cowriters').classList.contains('active'); if(cowritersActive && !silent) { const idx = document.getElementById('outreachSongPicker').value; if(idx !== '') renderOutreach(); }
@@ -1049,9 +1054,32 @@ async function deleteSong() { if(editingIndex < 0) { alert('No song selected.');
 async function saveSong() { const d = getSongData(); if(!d.title.trim()){alert('Please enter a song title.');return;} if(!d.dateOfCreation){alert('Please enter the Date of Creation.');document.getElementById('dateOfCreation').focus();return;} if(editingIndex<0 && songs.length>=getSongLimit()){ showUpgradePrompt(); return; } if(pendingRespondedWriters.size){ d.outreach = d.outreach || {}; (d.writers||[]).forEach((w,i) => { if(i>0 && w.name && pendingRespondedWriters.has(w.name)) { d.outreach[w.name] = { ...(d.outreach[w.name]||{}), status: 'responded' }; } }); pendingRespondedWriters.clear(); } if(editingIndex>=0){ songs[editingIndex]={...songs[editingIndex],...d,outreach:songs[editingIndex].outreach||{}}; await saveSongToSupabase(songs[editingIndex]); } else { songs.push(d); await saveSongToSupabase(songs[songs.length-1]); } if(editingIndex<0) editingIndex = songs.length-1; localStorage.setItem('srh_songs',JSON.stringify(songs)); showToast(`✓ "${d.title}" saved`); const sb=document.getElementById('saveSongBtn'); if(sb){ sb.textContent='Saved ✓'; clearTimeout(sb._t); sb._t=setTimeout(()=>{ sb.textContent='Save to Vault'; },2000); } }
 function loadSong(idx) { editingIndex=idx; pendingRespondedWriters.clear(); const s=songs[idx]; const map={songTitle:'title',altTitle:'altTitle',iswc:'iswc',duration:'duration',releaseDate:'releaseDate',dateOfCreation:'dateOfCreation',upc:'upc',isrc:'isrc',artist:'artist',album:'album',label:'label',distributor:'distributor',lyrics:'lyrics',bpm:'bpm',key:'key',instrumentation:'instrumentation',mood:'mood',genre:'genre',language:'language'}; Object.entries(map).forEach(([id,k])=>{const el=document.getElementById(id);if(el&&s[k]!==undefined)el.value=s[k];}); document.getElementById('writersContainer').innerHTML=''; document.getElementById('publishersContainer').innerHTML=''; (s.writers||[]).forEach(w=>addWriter(w)); (s.publishers||[]).forEach(p=>addPublisher(p)); calcPct(); showTab('entry'); }
 function toggleVaultSort() { vaultSort = vaultSort === 'recent' ? 'alpha' : 'recent'; const btn = document.getElementById('sortToggle'); if(btn) btn.textContent = vaultSort === 'alpha' ? '⇅ A→Z' : '⇅ Recent'; renderVault(); }
+// First-run checklist. Starts only for an account whose vault loads empty; goes away when done or hidden.
+let songsLoadedFor = null;
+function renderFirstRun() {
+  const card = document.getElementById('firstRunCard'); if(!card) return;
+  card.style.display = 'none';
+  const uid = currentUser?.id; if(!uid || songsLoadedFor !== uid) return;
+  const key = 'sv_firstrun_' + uid;
+  let state = null; try { state = localStorage.getItem(key); } catch(e) {}
+  if(!state && !songs.length) { state = 'on'; try { localStorage.setItem(key, state); } catch(e) {} }
+  if(state !== 'on') return;
+  const info = getMyInfo();
+  const steps = [
+    { done: !!(info.name && info.ipi), label: 'Fill in My Default Info (your name and IPI)', btn: 'Open Settings', go: "showTab('settings')" },
+    { done: songs.length > 0, label: 'Add a song', btn: '+ New Song', go: "showTab('entry');clearForm()" },
+    { done: songs.some(s => Object.values(s.outreach || {}).some(o => o.status && o.status !== 'not-sent' && o.status !== 'no_response_needed')), label: 'Invite a co-writer to send their info', btn: 'Invite', go: songs.length ? 'openOutreachForSong(0)' : '' }
+  ];
+  if(steps.every(s => s.done)) { try { localStorage.setItem(key, 'done'); } catch(e) {} return; }
+  card.innerHTML = '<div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>Getting started</span><button class="btn" style="font-size:11px;padding:4px 10px;" onclick="hideFirstRun()">Hide</button></div>'
+    + steps.map(s => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;"><span>${s.done ? '&#9745;' : '&#9744;'} ${s.label}</span>${s.done ? '' : (s.go ? `<button class="btn" onclick="${s.go}">${s.btn}</button>` : '<span style="font-size:12px;color:var(--ink-light)">after your first song</span>')}</div>`).join('');
+  card.style.display = 'block';
+}
+function hideFirstRun() { try { localStorage.setItem('sv_firstrun_' + currentUser.id, 'done'); } catch(e) {} document.getElementById('firstRunCard').style.display = 'none'; }
 function renderVault() {
+  renderFirstRun();
   const subEl = document.getElementById('vaultPageSub');
-  if(subEl) { if(hasActiveAccess()) { subEl.textContent = 'Your registered catalog'; } else { const limit = getSongLimit(); subEl.innerHTML = `Your registered catalog &mdash; ${songs.length}/${limit} free songs used <a href="#" onclick="showTab('plans');return false;" style="color:var(--gold);">See plans &rarr;</a>`; } }
+  if(subEl) { if(hasActiveAccess()) { subEl.textContent = 'Your registered catalog'; } else { const limit = getSongLimit(); subEl.innerHTML = `Your registered catalog &mdash; ${songs.length} of ${limit} free songs used <a href="#" onclick="showTab('plans');return false;" style="color:var(--gold);">See plans &rarr;</a>`; } }
   const list=document.getElementById('songsList'); const empty=document.getElementById('emptyVault'); list.innerHTML=''; if(!songs.length){empty.style.display='block';return;} empty.style.display='none';
   const indexed = songs.map((s,i) => ({s, i})); if(vaultSort === 'alpha') { indexed.sort((a,b) => a.s.title.localeCompare(b.s.title)); } else { indexed.sort((a,b) => (b.s.updated_at||'').localeCompare(a.s.updated_at||'')); }
   const q=(document.getElementById('vaultSearch')?.value||'').trim().toLowerCase();
