@@ -363,7 +363,6 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
     <img src="logo.png" alt="Song Vault" width="160" height="160" style="display:block;margin:0 auto 14px;width:160px;height:160px;border-radius:50%;">
     <div id="authFormWrap">
     <div class="auth-sub" id="authSubtitle">Sign in to your vault</div>
-    <div style="font-family:'DM Sans',sans-serif;font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 12px;">Free for up to 5 songs. SESAC and The MLC bulk exports work now; MusicMark (BMI, ASCAP, SOCAN) export is coming soon. <a href="faq.html" target="_blank" rel="noopener" style="color:var(--blue);">FAQ</a></div>
     <input type="email" id="authEmail" class="auth-input" placeholder="Email" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('authPassword').focus()">
     <input type="password" id="authPassword" class="auth-input" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()" style="margin-bottom:6px;">
     <a href="#" id="authForgot" style="display:block;text-align:right;margin-bottom:12px;font-size:13px;color:var(--blue);font-family:'DM Sans',sans-serif;" onclick="MBReset.request(document.getElementById('authEmail').value.trim());return false;">Forgot password?</a>
@@ -389,6 +388,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
       <div id="authResendMsg" style="font-size:12px;min-height:16px;margin-top:4px;font-family:'DM Sans',sans-serif;"></div>
     </div>
     <div id="authSigninNote" style="margin-top:18px;font-size:11px;line-height:1.6;font-family:'DM Sans',sans-serif;color:var(--ink-muted);">By signing in you agree to our <a href="terms.html" target="_blank" rel="noopener" style="color:var(--blue);">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--blue);">Privacy Policy</a>.</div>
+    <div style="margin-top:10px;font-size:12px;font-family:'DM Sans',sans-serif;"><a href="faq.html" target="_blank" rel="noopener" style="color:var(--blue);">FAQ</a></div>
   </div>
 </div>
 <div id="publicSubmitView" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:2rem 1rem;background:var(--cream);">
