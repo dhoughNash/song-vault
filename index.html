@@ -382,6 +382,7 @@ html, body { overflow-x: clip; }
 .vault-tools #vaultSearch { flex: 1 1 280px; min-width: 0; }
 .vault-tools #vaultPubWrap { margin: 0 !important; }
 .vault-tools .btn { min-height: 44px; }
+.sort-select { min-height: 44px; padding: 0 34px 0 12px; border: 2px solid var(--ink); border-radius: 0; background-color: var(--warm-white); color: var(--ink); font-family: var(--font-label); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; }
 .status-filter { display: flex; gap: 0; margin-bottom: 14px; border: 2px solid var(--ink); width: fit-content; max-width: 100%; overflow-x: auto; }
 .chip { padding: 8px 14px; min-height: 40px; background: var(--warm-white); border: none; border-right: 2px solid var(--ink); font-family: var(--font-label); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); cursor: pointer; white-space: nowrap; transition: background-color var(--dur-micro), color var(--dur-micro); }
 .chip:last-child { border-right: none; }
@@ -458,7 +459,8 @@ details.soon .card { margin-bottom: 0; }
   .vault-tools .btn, .vault-tools select { width: 100%; }
   .status-filter { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
   .chip { border-right: none; border-bottom: 2px solid var(--ink); white-space: normal; text-align: left; }
-  .chip:nth-child(odd) { border-right: 2px solid var(--ink); }
+  .chip:first-child { grid-column: 1 / -1; }
+  .chip:nth-child(even) { border-right: 2px solid var(--ink); }
   .chip:nth-last-child(-n+2) { border-bottom: none; }
   #entry .btn-row.save-bar { margin: 18px -14px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   #entry .save-bar .btn { width: 100%; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 11px; letter-spacing: 0.5px; white-space: normal; line-height: 1.15; box-shadow: none; background: transparent; color: var(--ink); border-color: var(--ink); }
@@ -639,7 +641,6 @@ async function submitAuth() {
   <button type="button" class="app-tab" data-tab="vault" onclick="showTab('vault')">Vault</button>
   <button type="button" class="app-tab" data-tab="cowriters" onclick="showTab('cowriters')">Co-writers<span class="app-tab-count" id="tabWaitCount"></span></button>
   <button type="button" class="app-tab" data-tab="submit" onclick="showTab('submit')">Export<span class="tab-wide"> &amp; submit</span></button>
-  <button type="button" class="app-tab" data-tab="settings" onclick="showTab('settings')">Settings</button>
 </nav>
 <div id="manageWritersPanel" style="display:none;">
   <div style="max-width:900px;margin:0 auto;">
@@ -677,7 +678,12 @@ async function submitAuth() {
     <div class="vault-tools">
     <input type="search" id="vaultSearch" placeholder="Search title, artist, writer, publisher, ISRC, anything..." oninput="renderVault()" autocomplete="off" aria-label="Search your songs" style="padding:12px 14px;border:2px solid var(--ink);border-radius:0;background:var(--warm-white);color:var(--ink);font-size:14px;font-family:var(--font-body);">
     <div id="vaultPubWrap" style="display:none;"><select id="vaultPubFilter" onchange="renderVault()" aria-label="Filter by publisher" style="height:100%;min-height:44px;padding:10px 12px;border:2px solid var(--ink);border-radius:0;background-color:var(--warm-white);color:var(--ink);font-size:14px;font-family:var(--font-body);"><option value="">All publishers</option></select></div>
-    <button class="btn" id="sortToggle" onclick="toggleVaultSort()" title="Toggle sort order">&#8645; Recent</button>
+    <select id="sortToggle" class="sort-select" onchange="setVaultSort(this.value)" aria-label="Sort songs">
+      <option value="recent">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="alpha">Title A to Z</option>
+      <option value="alpha-desc">Title Z to A</option>
+    </select>
     <button class="btn" onclick="loadSongsFromSupabase()" title="Refresh your songs">&#8635; Reload</button>
     </div>
     <div class="status-filter" id="statusFilter" role="group" aria-label="Show songs by status"></div>
@@ -1055,6 +1061,7 @@ function syncUrl(push) {
     const u = new URL(window.location.href); u.hash = '';
     if(t === 'vault') u.searchParams.delete('view'); else u.searchParams.set('view', t);
     if(t === 'vault' && vaultStatus !== 'all') u.searchParams.set('status', vaultStatus); else u.searchParams.delete('status');
+    if(t === 'vault' && vaultSort !== 'recent') u.searchParams.set('sort', vaultSort); else u.searchParams.delete('sort');
     if(u.href === window.location.href) return;
     history[push ? 'pushState' : 'replaceState']({ view: t }, '', u.pathname + u.search);
   } catch(e) {}
@@ -1063,7 +1070,8 @@ function markActiveTab(t) { const owner = t === 'entry' ? 'vault' : t; document.
 function applyUrlView() {
   if(IS_PUBLIC_SUBMIT_VIEW) return;
   const q = new URLSearchParams(window.location.search); const st = q.get('status');
-  vaultStatus = ['todo','waiting','done'].includes(st) ? st : 'all';
+  vaultStatus = ['waiting','pro','mlc','done'].includes(st) ? st : 'all';
+  const so = q.get('sort'); vaultSort = VAULT_SORTS.includes(so) ? so : 'recent'; const sel = document.getElementById('sortToggle'); if(sel) sel.value = vaultSort;
   const v = VIEW_TABS.includes(q.get('view')) ? q.get('view') : 'vault';
   if(v === 'vault' && document.getElementById('vault').classList.contains('active')) { markActiveTab('vault'); renderVault(); return; }
   showTab(v, { fromUrl: true });
@@ -1207,7 +1215,9 @@ function getSongData() { return { title:document.getElementById('songTitle').val
 async function deleteSong() { if(editingIndex < 0) { alert('No song selected.'); return; } const song = songs[editingIndex]; if(!confirm(`Delete "${song.title}" permanently? This cannot be undone.`)) return; try { if(song._id) await supaFetch(`/songs?id=eq.${song._id}`, { method: 'DELETE' }); songs.splice(editingIndex, 1); localStorage.setItem('srh_songs', JSON.stringify(songs)); editingIndex = -1; showToast(`✓ "${song.title}" deleted`); showTab('vault'); } catch(e) { alert('Delete failed: ' + e.message); } }
 async function saveSong() { const d = getSongData(); if(!d.title.trim()){alert('Please enter a song title.');return;} if(!d.dateOfCreation){alert('Please enter the Date of Creation.');document.getElementById('dateOfCreation').focus();return;} if(editingIndex<0 && songs.length>=getSongLimit()){ showUpgradePrompt(); return; } if(pendingRespondedWriters.size){ d.outreach = d.outreach || {}; (d.writers||[]).forEach((w,i) => { if(i>0 && w.name && pendingRespondedWriters.has(w.name)) { d.outreach[w.name] = { ...(d.outreach[w.name]||{}), status: 'responded' }; } }); pendingRespondedWriters.clear(); } if(editingIndex>=0){ songs[editingIndex]={...songs[editingIndex],...d,outreach:songs[editingIndex].outreach||{}}; await saveSongToSupabase(songs[editingIndex]); } else { songs.push(d); await saveSongToSupabase(songs[songs.length-1]); } if(editingIndex<0) editingIndex = songs.length-1; localStorage.setItem('srh_songs',JSON.stringify(songs)); showToast(`✓ "${d.title}" saved`); const sb=document.getElementById('saveSongBtn'); if(sb){ sb.textContent='Saved ✓'; clearTimeout(sb._t); sb._t=setTimeout(()=>{ sb.textContent='Save to Vault'; },2000); } }
 function loadSong(idx) { editingIndex=idx; pendingRespondedWriters.clear(); const s=songs[idx]; const map={songTitle:'title',altTitle:'altTitle',iswc:'iswc',duration:'duration',releaseDate:'releaseDate',dateOfCreation:'dateOfCreation',upc:'upc',isrc:'isrc',artist:'artist',album:'album',label:'label',distributor:'distributor',lyrics:'lyrics',bpm:'bpm',key:'key',instrumentation:'instrumentation',mood:'mood',genre:'genre',language:'language'}; Object.entries(map).forEach(([id,k])=>{const el=document.getElementById(id);if(el&&s[k]!==undefined)el.value=s[k];}); document.getElementById('writersContainer').innerHTML=''; document.getElementById('publishersContainer').innerHTML=''; (s.writers||[]).forEach(w=>addWriter(w)); (s.publishers||[]).forEach(p=>addPublisher(p)); calcPct(); showTab('entry'); }
-function toggleVaultSort() { vaultSort = vaultSort === 'recent' ? 'alpha' : 'recent'; const btn = document.getElementById('sortToggle'); if(btn) btn.textContent = vaultSort === 'alpha' ? '⇅ A→Z' : '⇅ Recent'; renderVault(); }
+const VAULT_SORTS = ['recent','oldest','alpha','alpha-desc'];
+function setVaultSort(v) { vaultSort = VAULT_SORTS.includes(v) ? v : 'recent'; const el = document.getElementById('sortToggle'); if(el) el.value = vaultSort; renderVault(); syncUrl(false); }
+function toggleVaultSort() { setVaultSort(VAULT_SORTS[(VAULT_SORTS.indexOf(vaultSort) + 1) % VAULT_SORTS.length]); }
 // First-run checklist. Starts only for an account whose vault loads empty; goes away when done or hidden.
 let songsLoadedFor = null;
 function renderFirstRun() {
@@ -1235,7 +1245,9 @@ function renderVault() {
   const subEl = document.getElementById('vaultPageSub');
   if(subEl) { if(hasActiveAccess()) { subEl.textContent = 'Your registered catalog'; } else { const limit = getSongLimit(); subEl.innerHTML = `Your registered catalog &mdash; ${songs.length} of ${limit} free songs used <a href="#" onclick="showTab('plans');return false;" style="color:var(--gold);">See plans &rarr;</a>`; } }
   const list=document.getElementById('songsList'); const empty=document.getElementById('emptyVault'); list.innerHTML=''; if(!songs.length){empty.style.display='block';return;} empty.style.display='none';
-  const indexed = songs.map((s,i) => ({s, i})); if(vaultSort === 'alpha') { indexed.sort((a,b) => a.s.title.localeCompare(b.s.title)); } else { indexed.sort((a,b) => (b.s.updated_at||'').localeCompare(a.s.updated_at||'')); }
+  const indexed = songs.map((s,i) => ({s, i}));
+  const byTitle = (a,b) => (a.s.title||'').localeCompare(b.s.title||'', undefined, { sensitivity: 'base', numeric: true }); const byDate = (a,b) => (a.s.updated_at||'').localeCompare(b.s.updated_at||'');
+  if(vaultSort === 'alpha') indexed.sort(byTitle); else if(vaultSort === 'alpha-desc') indexed.sort((a,b) => byTitle(b,a)); else if(vaultSort === 'oldest') indexed.sort(byDate); else indexed.sort((a,b) => byDate(b,a));
   const q=(document.getElementById('vaultSearch')?.value||'').trim().toLowerCase();
   const songText=(obj)=>{ const out=[]; const walk=(v,k)=>{ if(v==null||k==='_id'||k==='updated_at'||k==='user_id'||k==='writer_id') return; if(typeof v==='string'||typeof v==='number') out.push(String(v)); else if(Array.isArray(v)) v.forEach(x=>walk(x)); else if(typeof v==='object') Object.entries(v).forEach(([kk,vv])=>{ if(kk!=='registrations') { out.push(kk); } walk(vv,kk); }); }; walk(obj); return out.join(' ').toLowerCase(); };
   const pubCount = fillPubSelect('vaultPubFilter','All publishers'); const pubWrap = document.getElementById('vaultPubWrap'); if(pubWrap) pubWrap.style.display = pubCount>1 ? '' : 'none'; const vp = pubCount>1 ? (document.getElementById('vaultPubFilter')?.value||'') : '';
@@ -1243,13 +1255,14 @@ function renderVault() {
   const matched = q ? base.filter(({s}) => q.split(/\s+/).every(t => songText(s).includes(t))) : base;
   const proLbl = getProLabel();
   const rows = matched.map(x => ({ ...x, st: songStatus(x.s, proLbl) }));
-  const counts = { all: rows.length, todo: 0, waiting: 0, done: 0 }; rows.forEach(r => counts[r.st.key]++);
+  const counts = { all: rows.length, waiting: 0, pro: 0, mlc: 0, done: 0 };
+  rows.forEach(r => { if(r.st.key === 'waiting') counts.waiting++; if(r.st.key === 'done') counts.done++; if(!r.st.pro) counts.pro++; if(!r.st.mlc) counts.mlc++; });
   renderStatusFilter(counts);
   updateTabCounts();
-  const shown = vaultStatus === 'all' ? rows : rows.filter(r => r.st.key === vaultStatus);
+  const shown = vaultStatus === 'all' ? rows : vaultStatus === 'pro' ? rows.filter(r => !r.st.pro) : vaultStatus === 'mlc' ? rows.filter(r => !r.st.mlc) : rows.filter(r => r.st.key === vaultStatus);
   if(!shown.length) {
     const why = q ? 'No songs match "'+esc(q)+'"'+(vp?' for '+esc(vp):'') : vp ? 'No songs for '+esc(vp) : 'No songs here';
-    const label = { todo: 'needing filing', waiting: 'waiting on co-writers', done: 'fully filed' }[vaultStatus];
+    const label = { pro: 'still to file with '+proLbl, mlc: 'still to file with the MLC', waiting: 'waiting on co-writers', done: 'fully filed' }[vaultStatus];
     list.innerHTML = '<div class="ledger"><div class="ledger-empty">'+why+(label?' '+label:'')+'.'+(vaultStatus!=='all'?'<br><button class="btn" onclick="setVaultStatus(\'all\')">Show all songs</button>':'')+'</div></div>';
     return;
   }
@@ -1282,12 +1295,13 @@ function songStatus(s, proLbl) {
   else if(!pro) text=`Needs ${proLbl} filing`;
   else if(!mlc) text='Needs MLC filing';
   else { text = reg.admin_submitted ? 'All filed (sent to admin)' : 'All filed'; cls='next-done'; key='done'; }
-  return { key, text, cls, totalCo, responded, waiting };
+  return { key, text, cls, totalCo, responded, waiting, pro, mlc };
 }
 function renderStatusFilter(c) {
   const el = document.getElementById('statusFilter'); if(!el) return;
-  const opts = [['all','All'],['todo','Needs filing'],['waiting','Waiting on co-writers'],['done','All filed']];
-  el.innerHTML = opts.map(([k,l]) => `<button type="button" class="chip" aria-pressed="${vaultStatus===k}" onclick="setVaultStatus('${k}')">${l}<span class="n">${c[k]}</span></button>`).join('');
+  const lbl = getProLabel();
+  const opts = [['all','All'],['waiting','Waiting on co-writers'],['pro','Needs '+lbl],['mlc','Needs MLC'],['done','All filed']];
+  el.innerHTML = opts.map(([k,l]) => `<button type="button" class="chip" aria-pressed="${vaultStatus===k}" onclick="setVaultStatus('${k}')">${esc(l)}<span class="n">${c[k]}</span></button>`).join('');
   el.style.display = songs.length ? '' : 'none';
 }
 function setVaultStatus(k) { vaultStatus = k; renderVault(); syncUrl(false); }
