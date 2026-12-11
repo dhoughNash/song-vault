@@ -456,7 +456,8 @@ details.soon .card { margin-bottom: 0; }
   .tab-wide { display: none; }
   .vault-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .vault-tools #vaultSearch, .vault-tools #vaultPubWrap, .vault-tools #writerCountFilter { grid-column: 1 / -1; flex: none; }
-  .vault-tools #writerCountFilter { order: 1; } .vault-tools #sortToggle { order: 2; } .vault-tools .btn { order: 3; }
+  .vault-tools #writerCountFilter { order: 1; } .vault-tools #sortToggle { order: 2; grid-column: 1 / -1; }
+  #vault .page-header .btn:not(.gold) { grid-column: 1 / -1; }
   .vault-tools .btn, .vault-tools select { width: 100%; }
   .status-filter { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
   .chip { border-right: none; border-bottom: 2px solid var(--ink); white-space: normal; text-align: left; }
@@ -665,6 +666,7 @@ async function submitAuth() {
     <div class="page-header">
       <div><div class="page-title">Song Vault</div><div class="page-sub" id="vaultPageSub">Your registered catalog</div></div>
       <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" onclick="loadSongsFromSupabase()" title="Refresh your songs">&#8635; Reload</button>
         <button class="btn gold" onclick="showTab('entry');clearForm()">+ New Song</button>
       </div>
     </div>
@@ -688,7 +690,6 @@ async function submitAuth() {
       <option value="writers-asc">Fewest writers first</option>
     </select>
     <select id="writerCountFilter" class="sort-select" onchange="setWriterCount(this.value)" aria-label="Filter by number of writers"></select>
-    <button class="btn" onclick="loadSongsFromSupabase()" title="Refresh your songs">&#8635; Reload</button>
     </div>
     <div class="status-filter" id="statusFilter" role="group" aria-label="Show songs by status"></div>
     <div id="songsList"></div>
